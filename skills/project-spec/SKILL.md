@@ -1,145 +1,132 @@
 ---
 name: project-spec
 description: >-
-  Scaffold and architect a spec-driven repository with a 16-section specification,
-  executable verification gate, and customizable review skills. Use when starting a
-  new project, bringing an existing codebase under a normative spec and quality gate,
-  or initializing SPEC.md, AGENTS.md, and docs/spec/.
+  Scaffold and architect a spec-driven repository with customizable project type,
+  stack presets, module toggles, and messy-codebase doc segmentation. Use when
+  starting a new project, organizing a messy existing codebase or scattered docs,
+  or initializing SPEC.md, AGENTS.md, docs/spec/, and verification gates.
 license: MIT
-compatibility: Requires Node.js 20+ and git for running the scaffolding and gate scripts.
+compatibility: Requires Node.js 20+ and git for running the inspection, scaffolding and gate scripts.
 ---
 
-# Project Spec: scaffold and architect a spec-driven repository
+# Project Spec: scaffold, organize and architect a spec-driven repository
 
-This skill initializes a repository with a single normative specification (`SPEC.md` + `docs/spec/`),
-an executable verification gate (`scripts/gate.mjs` + `tests/tooling/`), and per-project agent
-skills (`.agents/skills/`), then guides either a **new-project architecture pass** or an
-**existing-codebase spec-from-code pass**.
+This skill configures a repository with a single normative specification (`SPEC.md` + `docs/spec/`),
+an executable verification gate (`scripts/gate.mjs` + `tests/tooling/`), and customizable per-project
+review skills (`.agents/skills/`). It supports both **new projects** and **messy existing codebases**
+with scattered documentation.
 
-Everything scaffolded into the target repository is editable and version-pinned inside that
-repository. The specification is always written in English; talk to the user in their preferred
-language (see `/team-profile`).
+Everything scaffolded into the target repository is editable and version-pinned inside that repo.
+Repository artifacts are always written in English; talk to the user in their preferred language
+(see `/team-profile`).
 
-## 1. Confirm mode, name and target
-Ask only what isn't already clear from the workspace:
-1. **Mode:** `new` (starting from an idea or brief) or `existing` (a repository that already has code).
-2. **Project name:** human-readable title used to replace `{{PROJECT_NAME}}` (and optionally a custom
-   index filename if they want something other than `SPEC.md`).
-3. **Target directory:** defaults to the current repository root.
-
-If the target is an existing repository, recommend running `--dry-run` first so the user sees what
-will be created and which existing files will get `.template` sidecars for safe manual merging.
-
-## 2. Run the scaffolder
-From this skill directory, run `scripts/scaffold.mjs` with Node:
+## 1. Inspect existing repos first (read-only)
+If the target directory already has code or documentation, run the read-only scanner from this skill
+directory **before** asking setup questions so you can suggest accurate defaults:
 
 ```bash
-# Preview first (recommended on existing repositories)
-node scripts/scaffold.mjs --mode <new|existing> --name "<Project Name>" --target "<repo-path>" --dry-run
-
-# Apply
-node scripts/scaffold.mjs --mode <new|existing> --name "<Project Name>" --target "<repo-path>"
+node scripts/inspect-repo.mjs --target "<repo-path>"
 ```
 
-Optional flags:
-- `--spec-file <Filename.md>`: renames `SPEC.md` and updates `scripts/verify-spec-refs.mjs` to match.
-- `--force`: overwrites existing files instead of writing `.template` sidecars (never use on an
-  existing repo without asking first).
+It reports detected stacks/frameworks, CI and Docker files, every scattered doc file with suggested
+segmentation buckets, oversized source files, hygiene warnings, and a recommended `scaffold.mjs` command.
 
-What the script handles automatically:
-- Copies the specification (`SPEC.md`, `docs/spec/01-overview.md` … `16-runbook.md`), entry points
-  (`AGENTS.md`, `CLAUDE.md`), design and operations templates (`docs/brief-template.md`,
-  `docs/design/direction.md`, `docs/lessons.md`, `docs/usability-test.md`, `docs/skills-catalog.md`),
-  gate scripts (`scripts/`), tooling tests (`tests/tooling/`), CI starter (`.github/workflows/ci.yml`),
-  formatting config (`.editorconfig`, `.gitattributes`), and per-project skills (`.agents/skills/`).
-- In `existing` mode, also copies `scripts/lint-check.mjs` (per-file lint ratchet) and never clobbers
-  pre-existing files — it writes `<file>.template` beside them so you can merge settings safely.
-- Replaces `{{PROJECT_NAME}}` and `{{project-root}}` placeholders across text files.
-- Appends `docs/prompts/` to `.git/info/exclude` when inside a git repository so working prompts stay
-  out of version control.
+## 2. Confirm setup inputs (let the user pick what they need)
+Ask the user to confirm or adjust only the choices that aren't already clear (suggest defaults from
+`inspect-repo.mjs` when working on an existing repo):
 
-If any `.template` sidecar files were created in `existing` mode (such as `.editorconfig.template` or
-`.github/workflows/ci.yml.template`), merge the template's settings into the existing files and delete
-the `.template` sidecars before continuing.
+| Setting | Flag | Options |
+|---|---|---|
+| Mode | `--mode` | `new` (greenfield) · `existing` (safe merge with `.template` sidecars + lint ratchet) |
+| Project name | `--name` | Human-readable title (replaces `{{PROJECT_NAME}}`) |
+| Project type | `--type` | `fullstack` (default) · `backend-api` · `frontend` · `cli-library` |
+| Stack preset | `--stack` | `node-ts` · `python` · `go` · `dotnet-next` · `rust` · `custom` (default) |
+| Strictness | `--strictness` | `standard` (default) · `lightweight` (omits skills catalog, usability test, lessons log) |
+| Optional toggles | flags | `--no-ui` / `--ui` · `--no-docker` / `--docker` · `--no-ci` · `--agents-only` (omit `CLAUDE.md`) · `--spec-file <Name.md>` |
 
-## 3. Run the starter verification gate
-In the target repository, run:
+What project types and toggles adapt automatically:
+- Non-UI shapes (`backend-api`, `cli-library`, `--no-ui`) omit `.agents/skills/accessibility/`,
+  `docs/design/direction.md`, and `docs/usability-test.md`, and replace Sections 9–10 with concise
+  stubs so section numbers and `verify-spec-refs.mjs` stay intact.
+- `cli-library` adapts Section 6 to a Public Interface & CLI Contract; `--no-docker` adapts Section 5
+  to non-Docker packaging and configuration.
+- `--stack` pre-fills Section 4.1, `AGENTS.md` fast-loop/setup/gate commands, and `scripts/gate.mjs`
+  step templates for the chosen ecosystem.
+
+## 3. Run the scaffolder
+From this skill directory, preview with `--dry-run` first on existing repositories, then apply:
+
+```bash
+# Preview (recommended for existing repos)
+node scripts/scaffold.mjs --mode <new|existing> --name "<Project Name>" \
+  --type <type> --stack <stack> --strictness <standard|lightweight> \
+  --target "<repo-path>" --dry-run
+
+# Apply
+node scripts/scaffold.mjs --mode <new|existing> --name "<Project Name>" \
+  --type <type> --stack <stack> --strictness <standard|lightweight> \
+  --target "<repo-path>"
+```
+
+- In `existing` mode, pre-existing files (such as `.editorconfig`, `AGENTS.md`, or
+  `.github/workflows/ci.yml`) are never overwritten — the scaffolder writes `<file>.template`
+  sidecars so you can merge settings cleanly and remove the sidecars.
+- When inside a git repo, `docs/prompts/` is automatically added to `.git/info/exclude`.
+
+## 4. Verify the starter gate
+In the target repository (run `git init` first if it isn't a git repo yet):
 
 ```bash
 node scripts/gate.mjs
 ```
 
-Confirm all four built-in gate steps pass before writing the specification:
-1. `0. Spec references` (`node scripts/verify-spec-refs.mjs`)
-2. `0b. Line length` (`node scripts/check-line-length.mjs`)
-3. `0c. Secrets and stray files` (`node scripts/check-secrets.mjs`)
-4. `0d. Gate tooling tests` (`node --test tests/tooling/*.test.mjs`)
+Confirm all four built-in gate steps pass (`verify-spec-refs`, `check-line-length`, `check-secrets`,
+and `tests/tooling/*.test.mjs`) before writing the spec or touching application code.
 
-If the target is not a git repository yet, initialize it (`git init`) before running `gate.mjs`,
-because `check-line-length.mjs` and `check-secrets.mjs` read the tracked file list from git.
+## 5. Follow the matching workflow
 
-## 4. Architect the specification
-
-Follow **Path A** for a new project or **Path B** for an existing repository. Work on a dedicated
-`spec/initial` branch, and record every deliberate choice as a **[DECISION]** in its section and in
-Section 14.
-
-### Path A: New project
-1. **Brief:** if the user doesn't have `docs/brief.md` yet, help them fill in `docs/brief-template.md`
-   (saving it as `docs/brief.md`). Focus on **what** and **why**, marking unknowns with `?`.
-2. **Walk through Sections 1–16 in order**, asking about real choices and filling in `<!-- TEMPLATE: … -->`
-   notes (then deleting each completed template note):
+### Path A: New project (on branch `spec/initial`)
+1. Help the user draft `docs/brief.md` from `docs/brief-template.md` (**what** and **why**, marking
+   unknowns with `?`).
+2. Work through Sections 1–16 in order, filling in applicable `<!-- TEMPLATE: … -->` notes and
+   deleting completed template comments:
 
 | Step | Fills in | User decides |
 |---|---|---|
-| a. Read the brief and surface ambiguities | Section 15 (open questions) | Answers to open questions |
-| b. Product, audience, defaults, non-goals, glossary | Section 1 | Scope and defaults |
-| c. Requirements and use cases, with stable IDs | Section 2 | Priorities and acceptance |
-| d. Stack, verified versions and dependency allowlist | Section 4 | Replaceable stack choices |
-| e. Architecture, data flow, infrastructure, config | Sections 3, 5 | Hosting and environments |
-| f. API contract, access model, domain rules, schema | Sections 6, 7 | Business rules and edge cases |
-| g. Design direction, tokens, layout, SEO, budget | Section 9, `docs/design/direction.md` | Visual direction and constraints |
-| h. Testing, phase order, model tiers, Definition of Done | Sections 8, 10, 11.2, 12, 13 | Phase order and release scope |
-| i. Decision log, risks, operations runbook | Sections 14, 15, 16 | Sign-off |
+| a. Surface brief ambiguities | Section 15 (open questions) | Answers to open questions |
+| b. Overview, defaults, non-goals, glossary | Section 1 | Scope and defaults |
+| c. Requirements and use cases (stable IDs) | Section 2 | Priorities and acceptance |
+| d. Stack, verified versions, allowlist | Section 4 | Stack and dependencies |
+| e. Layout, data flow, infra, config | Sections 3, 5 | Architecture and environments |
+| f. API / CLI contract, access, domain, schema | Sections 6, 7 | Rules, boundaries and edge cases |
+| g. Design direction, tokens, layout, budget | Section 9, `docs/design/direction.md` | Visual direction (skip if `--no-ui`) |
+| h. Testing, phase order, tiers, DoD | Sections 8, 10, 11.2, 12, 13 | Phase plan and release scope |
+| i. Decisions, risks, runbook | Sections 14, 15, 16 | Sign-off |
 
-3. Check that risky decisions (core rules and money in Section 7, access in Section 6.2, security,
-   gate and deployment) are approved by an authorized person before landing.
-4. Re-run `node scripts/gate.mjs` and commit the finished specification on `spec/initial`.
+3. Confirm risky **[DECISION]**s (core domain/money, access, security, gate, deployment) have
+   authorized approval, re-run `node scripts/gate.mjs`, and commit on `spec/initial`.
 
-### Path B: Existing codebase
-Never silently change application code while writing the spec. Where existing code and desired
-behaviour disagree, record it as an open question or bug in Section 15 and fix it later in a phase.
+### Path B: Existing or messy codebase & scattered docs
+Read [`references/messy-codebase.md`](./references/messy-codebase.md) in full and follow it step by
+step:
+1. **Segment scattered docs first (propose before moving):** turn the `inspect-repo.mjs` doc
+   inventory into a triage table assigning every doc to *Extract into `docs/spec/`*, *Keep as active
+   guide*, *Keep as brief/requests*, *Archive to `docs/history/`* (with `History, not specification.`),
+   or *Delete/deduplicate*. Log any doc-vs-doc or doc-vs-code contradiction in Section 15.
+2. **Write the spec from existing code (`[FOUND]`):** never silently alter behaviour during spec
+   writing. Record existing architecture, routes, config, schema, and UI gaps honestly.
+3. **Install safety nets before reorganizing:** run `scripts/check-secrets.mjs` and
+   `scripts/audit-check.mjs`, wire real CI with ratchets (`check-line-length.mjs --changed` and
+   `lint-check.mjs --init`), and add characterization tests for risky paths.
+4. **Organize the codebase in small behaviour-preserving phases:** dead files and duplicate configs
+   (Q1) → target folder boundaries and import checks (Q2) → split oversized files and burn down
+   ratchet baselines to zero (Q3).
 
-1. **Protect secrets first:** add the live site's hosts, IP addresses and database names to
-   `scripts/check-secrets.mjs`, and run `node scripts/check-secrets.mjs` plus
-   `node scripts/audit-check.mjs` for each stack. Fix critical live-site advisories on a hotfix branch
-   first, or record dated exceptions in `scripts/audit-exceptions.json` and Section 14.
-2. **Archive old notes:** move dated notes or legacy guides to `docs/history/`, starting each with
-   `History, not specification.`
-3. **Write the spec from the code** (use high reasoning effort when reading code to state facts):
-   - Record what exists (`git ls-files`, data flow, config, routes, schema) in Sections 3, 5.1, 6, 7.9.
-   - Mark requirements in Section 2 as `Built`, `Partly built`, or `Planned`.
-   - Record installed versions and packages in Section 4, and current rules in Section 7.
-   - Mark existing choices baked into code as **[FOUND]** (not re-decided) in their section and Section 14.
-   - Run a UI audit against Sections 9 and 2.4 (including 200% text size and 200% zoom) and log gaps
-     in Section 15.
-4. **Install ratchets before changing code:** wire `.github/workflows/ci.yml`, `AGENTS.md`, and
-   `scripts/gate.mjs` to the project's real build and test commands. Use
-   `scripts/check-line-length.mjs --changed` and `node scripts/lint-check.mjs --init` so existing
-   violations cannot grow, record starting counts in Section 15, add characterization tests for risky
-   areas, and run a baseline mutation pass on core logic.
-5. **Run a phased quality pass** to bring existing code into line, delete baselines once they hit zero,
-   and switch to plain checks.
-
-## 5. Day-to-day delivery loop
-Once the spec lands, every phase follows the same rhythm:
-1. Write a scoped task prompt with the repo's `.agents/skills/write-task-prompt/` skill.
-2. Build one phase per branch (split into small parts), using the fast loop while iterating and
-   running `node scripts/gate.mjs` before reporting.
-3. Finish each task with `.agents/skills/phase-pr/`, reporting every gate command with its real result
-   (`pass`, `fail`, `BLOCKED`, or `n/a (Phase N)`).
-4. Run a fresh `.agents/skills/adversarial-review/` by an agent that did not write the code before
-   marking the PR ready.
-5. Update the spec map (Sections 0, 2, 3, 15), do owner QA in every language/theme/viewport, merge once
-   CI is green, and deploy separately via the runbook (Section 16).
-6. Offer `/team-profile` if the user hasn't set up their personal language and experience preferences yet.
+## 6. Day-to-day delivery loop
+Once the spec lands, run every phase through the same repeatable loop:
+1. Brief each part with `.agents/skills/write-task-prompt/` (one phase per branch).
+2. Iterate with the fast loop, run `node scripts/gate.mjs`, and finish with `.agents/skills/phase-pr/`.
+3. Run an independent `.agents/skills/adversarial-review/` before marking the PR ready.
+4. Update the spec map (Sections 0, 2, 3, 15), do owner QA, merge on green CI, and deploy separately
+   via Section 16.
+5. Offer `/team-profile` if the user hasn't set up their personal language and experience preferences.

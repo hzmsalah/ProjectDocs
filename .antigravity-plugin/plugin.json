@@ -2,12 +2,12 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "project-spec",
   "displayName": "Project Spec",
-  "version": "1.0.0",
-  "description": "Scaffold and architect spec-driven projects with a 16-section specification, executable verification gate, and review checklists.",
+  "version": "1.1.0",
+  "description": "Scaffold spec-driven repos with stack presets and modular toggles, audit messy codebases, segment scattered docs, and enforce verification gates.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Scaffold a new spec-driven project in this repository",
-    "Adopt the specification template and verification gate in this existing codebase",
+    "Scaffold a new spec-driven project and let me choose the project type, stack, and modules",
+    "Inspect this messy codebase, segment its scattered docs, and set up a spec and verification gate",
     "Set up my personal language, experience level, and decision-approval profile"
   ],
   "license": "MIT",
@@ -15,9 +15,10 @@
     "specification",
     "architecture",
     "scaffolding",
+    "codebase-organization",
+    "documentation",
     "verification-gate",
-    "code-review",
-    "workflow"
+    "code-review"
   ],
   "repository": "https://github.com/hzmsalah/ProjectDocs",
   "homepage": "https://github.com/hzmsalah/ProjectDocs"
