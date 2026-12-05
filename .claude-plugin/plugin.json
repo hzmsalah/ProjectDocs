@@ -1,7 +1,7 @@
 {
   "name": "project-spec",
-  "version": "1.1.0",
-  "description": "Scaffold spec-driven repos with stack presets and modular toggles, audit messy codebases, segment scattered docs, and enforce verification gates.",
+  "version": "1.2.0",
+  "description": "Scaffold spec-driven repos with stack presets, interactive mode, messy-codebase doc segmentation, readiness checks, and safe upgrades.",
   "license": "MIT",
   "keywords": [
     "specification",

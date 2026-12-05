@@ -1,20 +1,21 @@
 ---
 name: project-spec
 description: >-
-  Scaffold and architect a spec-driven repository with customizable project type,
-  stack presets, module toggles, and messy-codebase doc segmentation. Use when
-  starting a new project, organizing a messy existing codebase or scattered docs,
-  or initializing SPEC.md, AGENTS.md, docs/spec/, and verification gates.
+  Scaffold, organize, and upgrade spec-driven repositories with customizable
+  project types, stack presets, module toggles, messy-codebase inspection, and
+  automated doc segmentation. Use when starting a new project, taming a messy
+  existing codebase or scattered docs, checking spec readiness, or upgrading
+  scaffolded gate scripts.
 license: MIT
-compatibility: Requires Node.js 20+ and git for running the inspection, scaffolding and gate scripts.
+compatibility: Requires Node.js 20+ and git for running the inspection, scaffolding, segmentation, upgrade and gate scripts.
 ---
 
 # Project Spec: scaffold, organize and architect a spec-driven repository
 
 This skill configures a repository with a single normative specification (`SPEC.md` + `docs/spec/`),
 an executable verification gate (`scripts/gate.mjs` + `tests/tooling/`), and customizable per-project
-review skills (`.agents/skills/`). It supports both **new projects** and **messy existing codebases**
-with scattered documentation.
+review skills (`.agents/skills/`). It supports **new projects**, **messy existing codebases** with
+scattered documentation, and **safe upgrades** for already-scaffolded repositories.
 
 Everything scaffolded into the target repository is editable and version-pinned inside that repo.
 Repository artifacts are always written in English; talk to the user in their preferred language
@@ -50,11 +51,13 @@ What project types and toggles adapt automatically:
   stubs so section numbers and `verify-spec-refs.mjs` stay intact.
 - `cli-library` adapts Section 6 to a Public Interface & CLI Contract; `--no-docker` adapts Section 5
   to non-Docker packaging and configuration.
-- `--stack` pre-fills Section 4.1, `AGENTS.md` fast-loop/setup/gate commands, and `scripts/gate.mjs`
-  step templates for the chosen ecosystem.
+- `--stack` tailors Section 4.1, `AGENTS.md`, `scripts/gate.mjs`, `.github/workflows/ci.yml`, and
+  `.editorconfig` to the chosen ecosystem.
+- Records the chosen profile in `.project-spec.json` so future `upgrade.mjs` runs preserve it.
 
 ## 3. Run the scaffolder
-From this skill directory, preview with `--dry-run` first on existing repositories, then apply:
+From this skill directory, preview with `--dry-run` first on existing repositories, then apply
+(humans running directly in a terminal can also use `node scripts/scaffold.mjs --interactive`):
 
 ```bash
 # Preview (recommended for existing repos)
@@ -104,23 +107,41 @@ and `tests/tooling/*.test.mjs`) before writing the spec or touching application 
 | i. Decisions, risks, runbook | Sections 14, 15, 16 | Sign-off |
 
 3. Confirm risky **[DECISION]**s (core domain/money, access, security, gate, deployment) have
-   authorized approval, re-run `node scripts/gate.mjs`, and commit on `spec/initial`.
+   authorized approval.
+4. Run `node scripts/check-spec-ready.mjs` (or `--report` while drafting) to verify zero leftover
+   `<!-- TEMPLATE: ... -->` notes, zero blocking `Open` questions in Section 15, and complete
+   Section 2 traceability. Re-run `node scripts/gate.mjs` and commit on `spec/initial`.
 
 ### Path B: Existing or messy codebase & scattered docs
 Read [`references/messy-codebase.md`](./references/messy-codebase.md) in full and follow it step by
 step:
 1. **Segment scattered docs first (propose before moving):** turn the `inspect-repo.mjs` doc
    inventory into a triage table assigning every doc to *Extract into `docs/spec/`*, *Keep as active
-   guide*, *Keep as brief/requests*, *Archive to `docs/history/`* (with `History, not specification.`),
-   or *Delete/deduplicate*. Log any doc-vs-doc or doc-vs-code contradiction in Section 15.
+   guide*, *Keep as brief/requests*, *Archive to `docs/history/`*, or *Delete/deduplicate*. Once
+   approved, apply moves deterministically with `scripts/segment-docs.mjs --plan <triage.json>`
+   (uses `git mv`, prepends non-normative headers idempotently, and rewrites relative Markdown links).
 2. **Write the spec from existing code (`[FOUND]`):** never silently alter behaviour during spec
-   writing. Record existing architecture, routes, config, schema, and UI gaps honestly.
+   writing. Record existing architecture, routes, config, schema, and UI gaps honestly, and log any
+   doc-vs-doc or doc-vs-code contradiction in Section 15.
 3. **Install safety nets before reorganizing:** run `scripts/check-secrets.mjs` and
    `scripts/audit-check.mjs`, wire real CI with ratchets (`check-line-length.mjs --changed` and
    `lint-check.mjs --init`), and add characterization tests for risky paths.
 4. **Organize the codebase in small behaviour-preserving phases:** dead files and duplicate configs
    (Q1) → target folder boundaries and import checks (Q2) → split oversized files and burn down
    ratchet baselines to zero (Q3).
+
+### Path C: Upgrading an already-scaffolded repository
+When a newer version of `project-spec` is installed, preview and apply safe tooling updates without
+clobbering project specs or customized configs:
+
+```bash
+# Dry-run diff (safe default)
+node scripts/upgrade.mjs --target "<repo-path>"
+
+# Apply: refreshes drop-in gate scripts, writes .template sidecars for customized skills/configs,
+# and leaves SPEC.md and docs/** completely untouched
+node scripts/upgrade.mjs --target "<repo-path>" --apply
+```
 
 ## 6. Day-to-day delivery loop
 Once the spec lands, run every phase through the same repeatable loop:

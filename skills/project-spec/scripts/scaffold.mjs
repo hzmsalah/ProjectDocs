@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Scaffolds a spec-driven repository from the bundled neutral template assets.
-// Supports project types, stack presets, strictness levels and optional module toggles.
+// Supports project types, stack presets, strictness levels, module toggles and --interactive.
 // Uses Node built-ins only (zero external dependencies).
 //
 //   node scripts/scaffold.mjs --mode <new|existing> --name "<Project Name>"
@@ -9,6 +9,7 @@
 //                             [--strictness standard|lightweight]
 //                             [--no-ui] [--no-docker] [--docker] [--no-ci] [--agents-only]
 //                             [--target <dir>] [--spec-file SPEC.md] [--dry-run] [--force]
+//   node scripts/scaffold.mjs --interactive [--target <dir>]
 import {
   existsSync,
   mkdirSync,
@@ -17,7 +18,8 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -31,7 +33,9 @@ import {
   validTypes,
 } from "./presets.mjs";
 
-const defaultTemplateDir = resolve(dirname(fileURLToPath(import.meta.url)), "..", "assets", "template");
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+export const defaultTemplateDir = resolve(scriptDir, "..", "assets", "template");
+export const manifestFileName = ".project-spec.json";
 const existingOnlyFiles = new Set(["scripts/lint-check.mjs"]);
 const uiOnlyFiles = new Set([
   ".agents/skills/accessibility/SKILL.md",
@@ -43,6 +47,19 @@ const lightweightOmittedFiles = new Set([
   "docs/usability-test.md",
   "docs/lessons.md",
 ]);
+
+function readTemplateVersion(templateDir = defaultTemplateDir) {
+  const pluginPath = resolve(templateDir, "..", "..", "..", "..", ".antigravity-plugin", "plugin.json");
+  if (existsSync(pluginPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(pluginPath, "utf8"));
+      if (typeof parsed?.version === "string" && parsed.version.trim()) return parsed.version.trim();
+    } catch {
+      // Fallback below.
+    }
+  }
+  return "1.2.0";
+}
 
 function slugify(value) {
   return value
@@ -61,8 +78,16 @@ function listFiles(dir, base = dir) {
     });
 }
 
-function resolveProfile({ type = "fullstack", stack = "custom", strictness = "standard", ui, docker, ci = true,
-  agentsOnly = false }) {
+/** Validates and resolves project type, stack preset, strictness and feature toggles. */
+export function resolveProfile({
+  type = "fullstack",
+  stack = "custom",
+  strictness = "standard",
+  ui,
+  docker,
+  ci = true,
+  agentsOnly = false,
+} = {}) {
   if (!validTypes.includes(type)) {
     throw new Error(`Invalid --type "${type}". Choose one of: ${validTypes.join(", ")}.`);
   }
@@ -96,7 +121,16 @@ function shouldIncludeFile(rel, mode, profile) {
 
 function applyStackPreset(relPath, content, stack) {
   const preset = stackPresets[stack];
-  if (!preset || !preset.versionsTable) return content;
+  if (!preset) return content;
+
+  if (relPath === ".editorconfig" && preset.editorconfig) return preset.editorconfig;
+  if (relPath === ".github/workflows/ci.yml" && preset.ciBlock) {
+    return content.replace(
+      /  # TEMPLATE: add one job per stack[\s\S]*$/,
+      `${preset.ciBlock}\n`,
+    );
+  }
+  if (!preset.versionsTable) return content;
 
   if (relPath === "docs/spec/04-technology.md") {
     return content.replace(
@@ -170,6 +204,41 @@ function tailorContent(relPath, content, { name, slug, specFile, profile }) {
   return updated;
 }
 
+/** Renders all template files for a given profile in memory; shared by scaffold and upgrade. */
+export function renderTemplateFiles({
+  mode,
+  name,
+  specFile = "SPEC.md",
+  profile,
+  templateDir = defaultTemplateDir,
+}) {
+  const slug = slugify(name);
+  const templateVersion = readTemplateVersion(templateDir);
+  const files = listFiles(templateDir).filter((rel) => shouldIncludeFile(rel, mode, profile));
+  const rendered = [];
+
+  for (const rel of files) {
+    const destRel = rel === "SPEC.md" ? specFile : rel;
+    const raw = readFileSync(join(templateDir, rel), "utf8");
+    const content = tailorContent(rel, raw, { name, slug, specFile, profile });
+    rendered.push({ srcRel: rel, destRel, content });
+  }
+
+  const manifest = {
+    templateVersion,
+    name,
+    mode,
+    specFile,
+    ...profile,
+  };
+  rendered.push({
+    srcRel: manifestFileName,
+    destRel: manifestFileName,
+    content: `${JSON.stringify(manifest, null, 2)}\n`,
+  });
+  return { templateVersion, manifest, rendered };
+}
+
 function ensurePromptsExcluded(targetDir, dryRun) {
   const dotGit = join(targetDir, ".git");
   if (!existsSync(dotGit) || !statSync(dotGit).isDirectory()) return false;
@@ -216,22 +285,23 @@ export function scaffoldProject({
 
   const profile = resolveProfile({ type, stack, strictness, ui, docker, ci, agentsOnly });
   const targetDir = resolve(target);
-  const slug = slugify(projectName);
-  const files = listFiles(templateDir).filter((rel) => shouldIncludeFile(rel, mode, profile));
+  const { templateVersion, rendered } = renderTemplateFiles({
+    mode, name: projectName, specFile, profile, templateDir,
+  });
+
   const created = [];
   const sidecars = [];
   const overwritten = [];
   const conflicts = [];
 
-  const plan = files.map((rel) => {
-    const destRel = rel === "SPEC.md" ? specFile : rel;
-    const destPath = join(targetDir, destRel);
+  const plan = rendered.map((item) => {
+    const destPath = join(targetDir, item.destRel);
     const exists = existsSync(destPath);
     if (exists && !force) {
-      if (mode === "new") conflicts.push(destRel);
-      else return { rel, destRel: `${destRel}.template`, destPath: `${destPath}.template`, kind: "sidecar" };
+      if (mode === "new") conflicts.push(item.destRel);
+      else return { ...item, destRel: `${item.destRel}.template`, destPath: `${destPath}.template`, kind: "sidecar" };
     }
-    return { rel, destRel, destPath, kind: exists ? "overwritten" : "created" };
+    return { ...item, destPath, kind: exists ? "overwritten" : "created" };
   });
 
   if (conflicts.length) {
@@ -242,11 +312,9 @@ export function scaffoldProject({
   }
 
   for (const item of plan) {
-    const raw = readFileSync(join(templateDir, item.rel), "utf8");
-    const rendered = tailorContent(item.rel, raw, { name: projectName, slug, specFile, profile });
     if (!dryRun) {
       mkdirSync(dirname(item.destPath), { recursive: true });
-      writeFileSync(item.destPath, rendered);
+      writeFileSync(item.destPath, item.content);
     }
     if (item.kind === "created") created.push(item.destRel);
     else if (item.kind === "sidecar") sidecars.push(item.destRel);
@@ -255,12 +323,63 @@ export function scaffoldProject({
 
   const excludedPrompts = ensurePromptsExcluded(targetDir, dryRun);
   return {
-    targetDir, mode, name: projectName, specFile, profile, dryRun,
+    targetDir, mode, name: projectName, specFile, templateVersion, profile, dryRun,
     created, sidecars, overwritten, excludedPrompts,
   };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function pickChoice(ask, label, choices, defaultIndex = 0) {
+  const list = choices.map((item, i) => `${i + 1}=${item}`).join(", ");
+  const raw = (await ask(`${label} [${list}] (default ${choices[defaultIndex]}): `)).trim();
+  if (!raw) return choices[defaultIndex];
+  const index = Number(raw) - 1;
+  if (Number.isInteger(index) && index >= 0 && index < choices.length) return choices[index];
+  if (choices.includes(raw)) return raw;
+  throw new Error(`Invalid choice "${raw}" for ${label}.`);
+}
+
+async function pickYesNo(ask, label, defaultYes) {
+  const hint = defaultYes ? "Y/n" : "y/N";
+  const raw = (await ask(`${label} [${hint}]: `)).trim().toLowerCase();
+  if (!raw) return defaultYes;
+  if (["y", "yes"].includes(raw)) return true;
+  if (["n", "no"].includes(raw)) return false;
+  throw new Error(`Please answer yes or no for ${label}.`);
+}
+
+/** Collects scaffold options interactively via an injected async `ask(prompt)` function. */
+export async function promptInteractiveOptions(ask, defaults = {}) {
+  const target = resolve(defaults.target ?? process.cwd());
+  const defaultName = defaults.name || basename(target);
+  const mode = await pickChoice(ask, "Mode", ["new", "existing"], defaults.mode === "existing" ? 1 : 0);
+  const nameRaw = (await ask(`Project name (default ${defaultName}): `)).trim();
+  const name = nameRaw || defaultName;
+  const type = await pickChoice(ask, "Project type", validTypes, Math.max(0, validTypes.indexOf(defaults.type)));
+  const stack = await pickChoice(ask, "Stack preset", validStacks, Math.max(0, validStacks.indexOf(defaults.stack)));
+  const strictDefault = defaults.strictness === "lightweight" ? 1 : 0;
+  const strictness = await pickChoice(ask, "Strictness", validStrictness, strictDefault);
+  const baseProfile = resolveProfile({ type, stack, strictness });
+  const ui = await pickYesNo(ask, "Include frontend UI & accessibility sections?", baseProfile.ui);
+  const docker = await pickYesNo(ask, "Include Docker Compose infrastructure?", baseProfile.docker);
+  const ci = await pickYesNo(ask, "Include GitHub Actions starter CI?", true);
+  const includeClaude = await pickYesNo(ask, "Include CLAUDE.md planning guide?", true);
+  const specRaw = (await ask("Specification index filename (default SPEC.md): ")).trim();
+  return {
+    mode,
+    name,
+    target,
+    type,
+    stack,
+    strictness,
+    ui,
+    docker,
+    ci,
+    agentsOnly: !includeClaude,
+    specFile: specRaw || "SPEC.md",
+  };
+}
+
+async function runCli() {
   const { values } = parseArgs({
     options: {
       mode: { type: "string" },
@@ -276,14 +395,35 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       "no-docker": { type: "boolean" },
       "no-ci": { type: "boolean", default: false },
       "agents-only": { type: "boolean", default: false },
+      interactive: { type: "boolean", short: "i", default: false },
       "dry-run": { type: "boolean", default: false },
       force: { type: "boolean", default: false },
     },
   });
-  try {
-    const ui = values["no-ui"] ? false : values.ui;
-    const docker = values["no-docker"] ? false : values.docker;
-    const summary = scaffoldProject({
+
+  let options;
+  if (values.interactive) {
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      const ask = (prompt) => rl.question(prompt);
+      options = await promptInteractiveOptions(ask, values);
+      const preview = scaffoldProject({ ...options, dryRun: true, force: values.force });
+      console.log(
+        `\nPreview: would create ${preview.created.length} file(s)`
+        + `${preview.sidecars.length ? ` and ${preview.sidecars.length} .template sidecar(s)` : ""}`
+        + ` in ${preview.targetDir}.`,
+      );
+      if (values["dry-run"]) return;
+      const proceed = await pickYesNo(ask, "Apply these changes?", true);
+      if (!proceed) {
+        console.log("Cancelled; no files written.");
+        return;
+      }
+    } finally {
+      rl.close();
+    }
+  } else {
+    options = {
       mode: values.mode,
       name: values.name,
       target: values.target,
@@ -291,40 +431,47 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       type: values.type,
       stack: values.stack,
       strictness: values.strictness,
-      ui,
-      docker,
+      ui: values["no-ui"] ? false : values.ui,
+      docker: values["no-docker"] ? false : values.docker,
       ci: !values["no-ci"],
       agentsOnly: values["agents-only"],
       dryRun: values["dry-run"],
       force: values.force,
-    });
-    const verb = summary.dryRun ? "Would create" : "Created";
-    const { type, stack, strictness } = summary.profile;
-    console.log(
-      `${verb} ${summary.created.length} file(s) in ${summary.targetDir} `
-      + `(${summary.mode}, type=${type}, stack=${stack}, strictness=${strictness}).`,
-    );
-    if (summary.overwritten.length) {
-      console.log(`${summary.dryRun ? "Would overwrite" : "Overwrote"} ${summary.overwritten.length} file(s).`);
-    }
+    };
+  }
+
+  const summary = scaffoldProject(options);
+  const verb = summary.dryRun ? "Would create" : "Created";
+  const { type, stack, strictness } = summary.profile;
+  console.log(
+    `${verb} ${summary.created.length} file(s) in ${summary.targetDir} `
+    + `(${summary.mode}, type=${type}, stack=${stack}, strictness=${strictness}).`,
+  );
+  if (summary.overwritten.length) {
+    console.log(`${summary.dryRun ? "Would overwrite" : "Overwrote"} ${summary.overwritten.length} file(s).`);
+  }
+  if (summary.sidecars.length) {
+    console.log(`\nExisting files preserved (${summary.sidecars.length} .template sidecar(s) to merge):`);
+    for (const file of summary.sidecars) console.log(`  - ${file}`);
+  }
+  if (summary.excludedPrompts) {
+    console.log(summary.dryRun ? "\nWould add docs/prompts/ to .git/info/exclude."
+      : "\nAdded docs/prompts/ to .git/info/exclude.");
+  }
+  if (!summary.dryRun) {
+    console.log("\nNext steps:");
+    console.log("  1. Initialize git if needed (`git init`), then run `node scripts/gate.mjs`.");
     if (summary.sidecars.length) {
-      console.log(`\nExisting files preserved (${summary.sidecars.length} .template sidecar(s) to merge):`);
-      for (const file of summary.sidecars) console.log(`  - ${file}`);
+      console.log("  2. Merge the .template sidecars into your existing files and delete the sidecars.");
     }
-    if (summary.excludedPrompts) {
-      console.log(summary.dryRun ? "\nWould add docs/prompts/ to .git/info/exclude."
-        : "\nAdded docs/prompts/ to .git/info/exclude.");
-    }
-    if (!summary.dryRun) {
-      console.log("\nNext steps:");
-      console.log("  1. Initialize git if needed (`git init`), then run `node scripts/gate.mjs`.");
-      if (summary.sidecars.length) {
-        console.log("  2. Merge the .template sidecars into your existing files and delete the sidecars.");
-      }
-      console.log(`  3. Open ${summary.specFile} and begin the architecture pass.`);
-    }
-  } catch (error) {
+    console.log(`  3. Open ${summary.specFile} and begin the architecture pass.`);
+    console.log("  4. Run `node scripts/check-spec-ready.mjs` before starting Phase 1.");
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  runCli().catch((error) => {
     console.error(error.message);
     process.exit(2);
-  }
+  });
 }

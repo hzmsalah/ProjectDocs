@@ -52,6 +52,27 @@ anything:
 5. **Delete or deduplicate:**
    - Empty files, abandoned scratchpads, or exact duplicates — only with explicit user approval.
 
+### Applying approved moves deterministically
+Once the user approves the triage table, write a temporary `triage.json` plan and run
+`scripts/segment-docs.mjs` (always `--dry-run` first):
+
+```json
+[
+  { "from": "HANDOFF-2026-10.md", "to": "docs/history/handoff-2026-10.md", "kind": "history" },
+  { "from": "DEPLOY.md", "to": "docs/deploy.md", "kind": "guide" },
+  { "from": "OLD-API.md", "to": "docs/history/old-api.md", "kind": "history", "supersededBy": "docs/spec/06-api.md" }
+]
+```
+
+```bash
+node scripts/segment-docs.mjs --target "<repo-path>" --plan triage.json --dry-run
+node scripts/segment-docs.mjs --target "<repo-path>" --plan triage.json
+```
+
+It preserves git history via `git mv`, prepends the non-normative header idempotently, and rewrites
+relative Markdown links across the repository. Delete the temporary `triage.json` afterward and run
+`node scripts/verify-spec-refs.mjs`.
+
 ### Handling contradictions
 When two docs disagree with each other, or a doc disagrees with what the code actually does:
 - **Code wins for describing current behaviour** in Sections 3, 5.1, 6, and 7.9 (marked `[FOUND]`).
