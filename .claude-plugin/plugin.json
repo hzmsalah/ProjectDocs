@@ -1,0 +1,15 @@
+{
+  "name": "project-spec",
+  "version": "1.0.0",
+  "description": "Scaffold and architect spec-driven projects with a 16-section specification, executable verification gate, and review checklists.",
+  "license": "MIT",
+  "keywords": [
+    "specification",
+    "architecture",
+    "scaffolding",
+    "verification-gate",
+    "code-review",
+    "workflow"
+  ],
+  "repository": "https://github.com/hzmsalah/ProjectDocs"
+}
