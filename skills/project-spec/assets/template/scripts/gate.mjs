@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 
 const steps = [
   ["0. Spec references", "node scripts/verify-spec-refs.mjs"],
+  ["0a-err. Error runbook & tripwires", "node scripts/check-err-runbook.mjs"],
   ["0b. Line length", "node scripts/check-line-length.mjs"],
   ["0c. Secrets and stray files", "node scripts/check-secrets.mjs"],
   ["0d. Gate tooling tests", "node --test tests/tooling/*.test.mjs"],

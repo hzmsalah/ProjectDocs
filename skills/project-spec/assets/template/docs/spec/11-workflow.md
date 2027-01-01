@@ -6,6 +6,7 @@
 - **Service precheck [VERIFY]:** before any phase that needs Docker or another local service (a test database, for example), check that it's there (`docker info`). If it isn't, complete every gate step that doesn't need it, then **stop and report `BLOCKED: <what's missing>`** (for example `BLOCKED: no Docker daemon`) with the list of steps not run. Never skip, stub, mock or delete tests to make the gate pass, and never report a milestone complete with gate steps unrun.
 - **Verification gate before declaring any milestone complete.** `node scripts/gate.mjs` runs every step below in order and stops at the first failure:
   0. `node scripts/verify-spec-refs.mjs` — the specification index lists every `docs/spec/` file, every "Section N" reference resolves, and every relative link works.
+  0a-err. `node scripts/check-err-runbook.mjs` — validate Section 17 and list matching regression tripwires.
   0b. `node scripts/check-line-length.mjs` — no tracked source line is over 120 characters, except generated files (Section 11.5, CQ-02). In an existing project, `--changed` checks only the lines a branch adds or changes until the readability pass (D-23).
   0c. `node scripts/check-secrets.mjs` — no tracked or new file holds something that looks like a secret, or is an `.env` file, a key, a database or build output (Section 11.3).
   0d. `node --test tests/tooling/*.test.mjs` — the gate's own scripts and tool settings work as their rules say (Section 11.3, D-24).
@@ -36,6 +37,11 @@ The fallback column keeps delivery moving when the primary provider's quota or a
 5. **Deploy separately [DECISION].** Merging never deploys. A release follows the runbook (Section 16) with its own approval.
 
 ### 11.3 Working Rules for Agents **[DECISION]**
+- Before planning or editing, run `node scripts/check-err-runbook.mjs --files <paths>` with comma-separated paths.
+  Apply matched Pre-Task Rules and the Section 17.1 Feature-Parity Lock.
+- Before reporting, run `node scripts/check-err-runbook.mjs`. Include `--base <ref>` for committed changes.
+  Verify every matched Pre-Submit Check and Proof / Gate test. Record outcomes in the PR and independent review.
+  Use `record-err` for confirmed fixes. Recommend `/learn` for reusable lessons in `docs/lessons.md`.
 - **Entry point:** `AGENTS.md` at the repository root points to the specification index (`SPEC.md`) and lists the commands. The specification is normative.
 - **Existing behaviour is the contract.** A change that would alter behaviour outside its task stops and explains the conflict in the PR. A test that reveals a real bug is recorded in Section 15, never edited to match the bug.
 - **One phase per branch and pull request.** Phases run in the order of Section 11.2. A large phase is split into parts: each part is one agent task on the phase's branch, and the PR opens after the last part. Every PR description lists each gate command with its result (pass / fail / not run and why), copied from real output.
@@ -73,6 +79,7 @@ Skills are short how-to guides that agents load only when a task needs them. The
 | Skill | Use it for |
 |---|---|
 | `phase-pr` | Finishing a phase: gate, honest results, PR template |
+| [record-err](../../.agents/skills/record-err/SKILL.md) | Add confirmed fixes and graduate checks in Section 17. |
 | `write-task-prompt` | Briefing the coding agent on one task: the standard prompt shape, what to gather, and a pre-send checklist |
 | `adversarial-review` | Auditing a finished phase or another agent's branch: attack each area, write failing tests, report a pass/fail matrix |
 | `security-review` | Checklist for changes touching access, input, outbound calls, webhooks, logging, dependencies or CI |

@@ -11,7 +11,7 @@ Works across **Antigravity**, **Claude Code**, **Codex**, **Cursor**, and any Ag
 
 | Skill | Invocation | What it does |
 |---|---|---|
-| `project-spec` | `/project-spec` | Inspects existing repos read-only (`inspect-repo.mjs`), scaffolds tailored repos via CLI flags or `--interactive` wizard (`scaffold.mjs`), segments scattered docs with link rewriting (`segment-docs.mjs`), checks spec readiness (`check-spec-ready.mjs`), and safely upgrades tooling in already-scaffolded repos (`upgrade.mjs`). |
+| `project-spec` | `/project-spec` | Inspects existing repos read-only (`inspect-repo.mjs`), scaffolds tailored 17-section repos via CLI flags or `--interactive` wizard (`scaffold.mjs`), enforces path-filtered `ERR-xx` regression tripwires & UI Feature-Parity Locks (`check-err-runbook.mjs` + `record-err`), segments scattered docs with link rewriting (`segment-docs.mjs`), checks spec readiness (`check-spec-ready.mjs`), and safely upgrades tooling (`upgrade.mjs`). |
 | `team-profile` | `/team-profile` | Saves your preferred conversation language, experience level, and risky-decision approval rights to your own personal agent settings (never committed to a project). |
 
 ### Customizable setup options
@@ -19,7 +19,8 @@ Works across **Antigravity**, **Claude Code**, **Codex**, **Cursor**, and any Ag
 - **Stack presets:** `node-ts`, `python`, `go`, `dotnet-next`, `rust`, `custom` (tailors Section 4.1, `AGENTS.md`, `scripts/gate.mjs`, `.github/workflows/ci.yml`, and `.editorconfig`).
 - **Toggles & modes:** `--interactive` (numbered prompts for humans), `--strictness standard|lightweight`, `--no-ui`, `--no-docker`, `--no-ci`, `--agents-only`, `--spec-file <Name.md>`, `--dry-run`.
 - **Messy codebase & doc triage:** read-only `inspect-repo.mjs` → approve triage table → `segment-docs.mjs` (`git mv`, idempotent `History/Guide, not specification.` headers, automatic relative link rewriting) → ratchet-first cleanup ([`messy-codebase.md`](./skills/project-spec/references/messy-codebase.md)).
-- **Spec readiness & safe upgrades:** `node scripts/check-spec-ready.mjs` checks remaining template placeholders and blocking open questions before Phase 1; `upgrade.mjs` refreshes generic gate scripts while preserving project specs and customized configs.
+- **Path-filtered `ERR-xx` Error Runbook & Feature-Parity Lock:** `docs/spec/17-error-runbook.md` + `node scripts/check-err-runbook.mjs` pairs confirmed bugfixes with repo-relative path globs and real on-disk proof tests (`<= 25` active entries, graduating automated checks into Section 17.3), surfacing only diff-matched `Pre-Task Rules` and `Pre-Submit Checks` before coding and before PR review.
+- **Spec readiness & safe upgrades:** `node scripts/check-spec-ready.mjs` checks remaining template placeholders and blocking open questions before Phase 1; `upgrade.mjs` refreshes generic gate scripts (and adds Section 17 + `record-err` to older 16-section repos) while preserving project specs and customized configs.
 
 ## Use Cases
 

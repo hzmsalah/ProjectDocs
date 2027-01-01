@@ -51,11 +51,17 @@ level, assume they can't approve risky decisions, and offer `/team-profile` once
   <!-- TEMPLATE: name the project's approvers, e.g. "the owner and <senior>". -->
 
 ## Working here
+- Plan with [Section 17](docs/spec/17-error-runbook.md). Run `node scripts/check-err-runbook.mjs --files <paths>`
+  before drafting a prompt. Record matching IDs and Pre-Task Rules.
+- Apply the Section 17.1 Feature-Parity Lock before UI refactors. Inventory controls, modals, shortcuts, tokens
+  and scroll containers. Preserve 1:1 behavior and appearance unless a Section 14 decision permits removal.
 - Never put credentials in the repository, and never paste real secrets into chat or files.
 - Never run anything against a live database, host or account (Section 11.1).
 - Spec writing never changes application code. Disagreements between the code and the intent go into Section 15.
 - Task prompts live in `docs/prompts/`, which Git ignores. While a coding agent works in this folder,
   make planning edits in a separate `git worktree`, never by switching this folder's branch.
-- After a spec edit, run `node scripts/verify-spec-refs.mjs` and `node scripts/check-line-length.mjs`.
+- After spec edits, run `node scripts/verify-spec-refs.mjs`, `node scripts/check-err-runbook.mjs` and
+  `node scripts/check-line-length.mjs`. Before reporting, verify every matched Pre-Submit Check and Proof / Gate
+  test. Use `--base <ref>` on the runbook checker to include committed changes.
 - When something learned here would help every project, add it to `docs/lessons.md` in general words
   with no client or project-private details.

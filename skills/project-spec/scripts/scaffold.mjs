@@ -58,7 +58,7 @@ function readTemplateVersion(templateDir = defaultTemplateDir) {
       // Fallback below.
     }
   }
-  return "1.2.0";
+  return "1.3.0";
 }
 
 function slugify(value) {
@@ -466,6 +466,7 @@ async function runCli() {
     }
     console.log(`  3. Open ${summary.specFile} and begin the architecture pass.`);
     console.log("  4. Run `node scripts/check-spec-ready.mjs` before starting Phase 1.");
+    console.log("  5. Use Section 17 (`node scripts/check-err-runbook.mjs --files <paths>`) before editing code.");
   }
 }
 

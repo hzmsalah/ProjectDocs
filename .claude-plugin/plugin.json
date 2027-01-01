@@ -1,7 +1,7 @@
 {
   "name": "project-spec",
-  "version": "1.2.0",
-  "description": "Scaffold spec-driven repos with stack presets, interactive mode, messy-codebase doc segmentation, readiness checks, and safe upgrades.",
+  "version": "1.3.0",
+  "description": "Scaffold spec-driven repos with a 17-section spec, ERR-xx regression tripwire runbook, stack presets, messy-codebase doc segmentation, readiness checks, and safe upgrades.",
   "license": "MIT",
   "keywords": [
     "specification",

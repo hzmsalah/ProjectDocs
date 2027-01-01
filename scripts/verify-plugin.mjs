@@ -54,8 +54,10 @@ try {
   assert.equal(run("git", ["add", "."], apiDir).status, 0);
   for (const args of [
     ["scripts/verify-spec-refs.mjs"],
+    ["scripts/check-err-runbook.mjs"],
     ["scripts/check-line-length.mjs"],
     ["scripts/check-secrets.mjs"],
+    ["--test", "tests/tooling/audit-check.test.mjs", "tests/tooling/line-length.test.mjs", "tests/tooling/err-runbook.test.mjs"],
     ["scripts/check-spec-ready.mjs", "--report"],
   ]) {
     const check = run(process.execPath, args, apiDir);
@@ -63,6 +65,36 @@ try {
   }
   const upgrade = run(process.execPath, [join(skillScripts, "upgrade.mjs"), "--target", apiDir], root);
   assert.equal(upgrade.status, 0, upgrade.stderr);
+
+  // Lightweight + agents-only + custom spec filename scaffold + upgrade of missing 17-error-runbook.md.
+  const lightDir = join(work, "light");
+  mkdirSync(lightDir, { recursive: true });
+  initGit(lightDir);
+  assert.equal(
+    run(process.execPath, [
+      join(skillScripts, "scaffold.mjs"),
+      "--mode", "new", "--name", "Lean App", "--strictness", "lightweight",
+      "--agents-only", "--spec-file", "GUIDE.md", "--target", lightDir,
+    ], root).status,
+    0,
+  );
+  assert.equal(run("git", ["add", "."], lightDir).status, 0);
+  for (const args of [
+    ["scripts/verify-spec-refs.mjs"],
+    ["scripts/check-err-runbook.mjs", "--files", "src/index.ts"],
+    ["scripts/check-spec-ready.mjs", "--report"],
+  ]) {
+    const check = run(process.execPath, args, lightDir);
+    assert.equal(check.status, 0, `lightweight ${args.join(" ")} failed:\n${check.stdout}\n${check.stderr}`);
+  }
+  rmSync(join(lightDir, "docs", "spec", "17-error-runbook.md"));
+  const applyMissing17 = run(
+    process.execPath,
+    [join(skillScripts, "upgrade.mjs"), "--target", lightDir, "--apply"],
+    root,
+  );
+  assert.equal(applyMissing17.status, 0, applyMissing17.stderr);
+  assert.ok(existsSync(join(lightDir, "docs", "spec", "17-error-runbook.md")));
 
   // Messy repo inspect + segment-docs.
   const messyDir = join(work, "messy");

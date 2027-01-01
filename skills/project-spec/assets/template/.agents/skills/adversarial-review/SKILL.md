@@ -10,6 +10,9 @@ The rule is in `SPEC.md` Section 11.3: every phase ends with a review by an agen
 **Your stance:** assume the code is wrong until the evidence says otherwise. You are looking for the input, timing or state that breaks it, not for reasons to approve it.
 
 ## 1. Gather
+- Read Sections 2, 11.1, 12, 15 and 17. Run `node scripts/check-err-runbook.mjs --base <ref>` with the review base.
+  Reproduce every matched Pre-Submit Check and Proof / Gate test. For UI refactors verify 1:1 preservation
+  against the Section 17.1 Feature-Parity Lock inventory and cite any Section 14 removal decision.
 - The phase's spec sections, its requirement rows (Section 2) and the prompts' "Done when" lists.
 - The full diff against the main branch (`git diff origin/main...HEAD`) and the phase notes.
 - Run the gate yourself (`phase-pr` skill). Never trust a reported result you didn't reproduce.
@@ -80,5 +83,6 @@ A matrix, one row per area, then the findings:
 | Area | Result | Evidence |
 |---|---|---|
 | Access and input | Pass / Fail / Not touched | `path/file:42`, test name, command output |
+| `ERR-xx` Regression Check | Pass / Fail / None matched | IDs, checks, proof tests and UI parity evidence |
 
 For each finding: what breaks, how to reproduce it, the file and line, the failing test, and the fix you suggest. End with the gate results you reproduced and a verdict: **ready**, or **not ready, because …**. Don't fix the code in the review unless asked; the fixes go back to the implementing agent as a new part.

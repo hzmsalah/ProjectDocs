@@ -38,6 +38,10 @@ for (const file of [indexPath, ...specFiles]) {
     });
 }
 
+for (let number = 0; number <= 17; number++) {
+  if (!headings.has(String(number))) report(indexPath, 1, `Missing Section ${number}`);
+}
+
 // 2. Each spec file holds the section its name says, and the index lists every file.
 const index = read(indexPath);
 for (const file of specFiles) {
@@ -56,6 +60,7 @@ const referencingFiles = [
   indexPath,
   ...specFiles,
   join(root, "AGENTS.md"),
+  ...(existsSync(join(root, "CLAUDE.md")) ? [join(root, "CLAUDE.md")] : []),
   ...markdownFiles(join(root, ".agents")),
 ];
 for (const file of referencingFiles) {
@@ -83,8 +88,8 @@ readingMap.split("\n").forEach((row) => {
       report(indexPath, 1, `Reading map lists Section ${number}, which has no heading`);
 });
 
-// 5. Relative links in the spec point to files that exist.
-for (const file of [indexPath, ...specFiles]) {
+// 5. Check relative links in the spec, contributor guides and local skills.
+for (const file of referencingFiles) {
   read(file)
     .split("\n")
     .forEach((text, i) => {

@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}} Specification
 
-This file is the index of the {{PROJECT_NAME}} specification. Sections 1–16 live in `docs/spec/`, one file per section, and section numbers are global: "Section 7.4" always means the `7.4` heading in `docs/spec/07-domain.md`. Read Section 0 below, then use the reading map to open only the files your task needs. Anywhere else in the repository, "`SPEC.md` Section N" means Section N of this specification.
+This file is the index of the {{PROJECT_NAME}} specification. Sections 1–17 live in `docs/spec/`, one file per section, and section numbers are global: "Section 7.4" always means the `7.4` heading in `docs/spec/07-domain.md`. Read Section 0 below, then use the reading map to open only the files your task needs. Anywhere else in the repository, "`SPEC.md` Section N" means Section N of this specification.
 
 ## 0. Document Status & How To Use This Document
 
@@ -18,6 +18,7 @@ This file is the index of the {{PROJECT_NAME}} specification. Sections 1–16 li
 - **Where the project stands [DECISION]:** <!-- TEMPLATE: e.g. "Planning. Phase 1 starts once this spec is merged." Update it at the end of every phase. --> Before an agent starts any phase, that phase has a detailed spec here (requirements, tests, traceability rows and its own Definition of Done). Roadmap text in Section 13 is direction, not a build instruction.
 - Version choices in Section 4 were checked against current stable releases in <!-- TEMPLATE: month and year -->. Library APIs change between major versions, so consult current official documentation and never copy deprecated examples from memory.
 - **Editing the specification:** agents never edit `SPEC.md` or `docs/spec/` on their own initiative; they propose the exact edit in their pull request (Section 11.3). Whoever edits keeps section numbers stable, updates the tables below when a file or section is added, and runs `node scripts/verify-spec-refs.mjs` (Section 11.1).
+- Before editing, use the Section 17.1 Feature-Parity Lock and look up tripwires for the planned files (`node scripts/check-err-runbook.mjs --files <paths>`). Recheck the diff and attach evidence for matched rules before submission.
 
 ## The specification
 
@@ -39,6 +40,7 @@ This file is the index of the {{PROJECT_NAME}} specification. Sections 1–16 li
 | 14 | [`docs/spec/14-decisions.md`](docs/spec/14-decisions.md) | Decision log |
 | 15 | [`docs/spec/15-risks.md`](docs/spec/15-risks.md) | Risks, assumptions and open questions |
 | 16 | [`docs/spec/16-runbook.md`](docs/spec/16-runbook.md) | Operations runbook |
+| 17 | [`docs/spec/17-error-runbook.md`](docs/spec/17-error-runbook.md) | Regression tripwires and Feature-Parity Lock |
 
 ## Reading map
 Every task reads Section 0 (this file), the Glossary (Section 1) and Section 11 (gate and working rules). Then add the files for the task:
@@ -49,10 +51,11 @@ Every task reads Section 0 (this file), the Glossary (Section 1) and Section 11 
 | Business rules, formulas or calculations | 7, 3.1, 8 | — |
 | An API route, auth or error codes | 6, 3.1, 8 | — |
 | The database or a migration | 7.9, 7, 3 | — |
-| UI, layout or styling | 9, 2.4, 10, `docs/design/direction.md` | `accessibility` |
+| UI, layout or styling | 9, 2.4, 10, 17.1, `docs/design/direction.md` | `accessibility` |
 | A public page or SEO | 9, 10 | — |
 | Docker, configuration or environments | 5, 4 | — |
 | Planning a phase or writing its spec | 2, 13, 14, 15 | `phase-pr` |
-| Writing a task prompt for a coding agent | 11.2, 2, 3 | `write-task-prompt` |
+| Writing a task prompt for a coding agent | 11.2, 2, 3, 17 | `write-task-prompt` |
+| Recording a confirmed fix or graduating a check | 17, 11.1 | `record-err` |
 | Operating the live site | 16, 5.1 | — |
-| Finishing any task | 11.1, 11.3, 11.5 | `phase-pr` |
+| Finishing any task | 11.1, 11.3, 11.5, 17 | `phase-pr`, `adversarial-review` |

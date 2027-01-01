@@ -19,6 +19,7 @@ import {
 // Customized scripts (check-secrets.mjs, gate.mjs, audit-exceptions.json) always use .template sidecars.
 const directRefreshPaths = new Set([
   "scripts/verify-spec-refs.mjs",
+  "scripts/check-err-runbook.mjs",
   "scripts/check-line-length.mjs",
   "scripts/audit-check.mjs",
   "scripts/check-spec-ready.mjs",
@@ -29,8 +30,9 @@ function normalizeText(content) {
   return content.replace(/\r\n/g, "\n");
 }
 
-function classifyPath(srcRel) {
+function classifyPath(srcRel, exists) {
   if (srcRel === manifestFileName) return "manifest";
+  if (srcRel === "docs/spec/17-error-runbook.md" && !exists) return "create_if_missing";
   if (srcRel === "SPEC.md" || srcRel.startsWith("docs/")) return "protected";
   if (directRefreshPaths.has(srcRel) || srcRel.startsWith("tests/tooling/")) return "direct";
   return "sidecar";
@@ -89,9 +91,9 @@ export function upgradeProject({
   const protectedFiles = [];
 
   for (const item of rendered) {
-    const tier = classifyPath(item.srcRel);
     const destPath = join(targetDir, item.destRel);
     const exists = existsSync(destPath);
+    const tier = classifyPath(item.srcRel, exists);
 
     if (tier === "protected") {
       protectedFiles.push(item.destRel);
