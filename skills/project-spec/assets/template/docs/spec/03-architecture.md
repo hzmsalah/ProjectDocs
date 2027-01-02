@@ -14,12 +14,16 @@ This tree lists every tracked file, except generated files and lockfiles inside 
 ├── .github/workflows/ci.yml        # The gate in CI (Section 11.3)
 ├── docs/
 │   ├── spec/                       # The specification, one file per section
+│   │   └── 17-error-runbook.md     # Section 17, regression ledger and graduated checks
 │   ├── brief.md                    # The original brief (background, not normative)
 │   └── phase-N.md                  # What each phase built, its decisions and its gate results
 ├── scripts/
 │   ├── verify-spec-refs.mjs        # Gate step 0: the spec index, section references and links
+│   ├── check-err-runbook.mjs       # Gate step 0a-err: ledger validation and path matching
 │   └── check-line-length.mjs       # Gate step 0b: no tracked source line over 120 characters
+├── tests/tooling/err-runbook.test.mjs  # Runbook parsing, Git discovery and CLI failure cases
 ├── .agents/skills/                 # How-to guides for agents (Section 11.4)
+│   └── record-err/SKILL.md         # Confirmed fixes and graduation
 └── …
 ```
 

@@ -38,6 +38,8 @@ jobs:
         run: node scripts/check-line-length.mjs
       - name: Check for secrets and stray files
         run: node scripts/check-secrets.mjs
+      - name: Check error runbook and regression tripwires
+        run: node scripts/check-err-runbook.mjs
       - name: Test the gate's own tooling
         run: node --test tests/tooling/*.test.mjs
 

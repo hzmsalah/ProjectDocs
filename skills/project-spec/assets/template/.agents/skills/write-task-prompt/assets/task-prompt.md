@@ -13,6 +13,12 @@
 
 **Requirements:** <IDs, e.g. FR-28, NFR-19, CQ-01–CQ-07>.
 
+**Applicable ERR-xx IDs:** List Section 17.2 matches from `node scripts/check-err-runbook.mjs --files <paths>`
+and their Pre-Task Rules, or write `None matched`.
+
+- [ ] **Feature-Parity Lock** for UI tasks. Inventory controls, modals, shortcuts, tokens and scroll containers.
+  Verify 1:1 appearance and behavior or cite the explicit removal decision in Section 14.
+
 **Do:**
 1. <First step, pointing at the section that defines it, e.g. "Add the snapshot `Origin` column and migration (Section 7.2, Snapshot origin; Section 7.9)".>
 2. <Next step.>
@@ -49,6 +55,8 @@ items from the saved supplier HTML fixture with origin `Live`.
 **Read:** `SPEC.md` Section 0, then Sections 7.2, 7.6, 7.7, 5.2 and 8. **Use the skills:** `testing-patterns`.
 
 **Requirements:** FR-12, NFR-11, CQ-01–CQ-07.
+
+**Applicable ERR-xx IDs:** None matched. The parser has no UI inventory.
 
 **Do:**
 1. Write the parser test first against the committed fixture, covering SKU, unit price, currency and timestamp.

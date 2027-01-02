@@ -1,7 +1,8 @@
 ---
 name: project-spec
 description: >-
-  Scaffold, organize, and upgrade spec-driven repositories with customizable
+  Scaffold, organize, and upgrade spec-driven repositories with a 17-section
+  specification, path-filtered ERR-xx regression tripwire runbook, customizable
   project types, stack presets, module toggles, messy-codebase inspection, and
   automated doc segmentation. Use when starting a new project, taming a messy
   existing codebase or scattered docs, checking spec readiness, or upgrading
@@ -83,16 +84,16 @@ In the target repository (run `git init` first if it isn't a git repo yet):
 node scripts/gate.mjs
 ```
 
-Confirm all four built-in gate steps pass (`verify-spec-refs`, `check-line-length`, `check-secrets`,
-and `tests/tooling/*.test.mjs`) before writing the spec or touching application code.
+Confirm all five built-in gate steps pass (`verify-spec-refs`, `check-err-runbook`, `check-line-length`,
+`check-secrets`, and `tests/tooling/*.test.mjs`) before writing the spec or touching application code.
 
 ## 5. Follow the matching workflow
 
 ### Path A: New project (on branch `spec/initial`)
 1. Help the user draft `docs/brief.md` from `docs/brief-template.md` (**what** and **why**, marking
    unknowns with `?`).
-2. Work through Sections 1–16 in order, filling in applicable `<!-- TEMPLATE: … -->` notes and
-   deleting completed template comments:
+2. Work through Sections 1–17 in order, filling in applicable `<!-- TEMPLATE: … -->` notes and
+   deleting completed template comments (Section 17 starts with `0/25` active `ERR-xx` entries out of the box):
 
 | Step | Fills in | User decides |
 |---|---|---|
@@ -104,7 +105,7 @@ and `tests/tooling/*.test.mjs`) before writing the spec or touching application 
 | f. API / CLI contract, access, domain, schema | Sections 6, 7 | Rules, boundaries and edge cases |
 | g. Design direction, tokens, layout, budget | Section 9, `docs/design/direction.md` | Visual direction (skip if `--no-ui`) |
 | h. Testing, phase order, tiers, DoD | Sections 8, 10, 11.2, 12, 13 | Phase plan and release scope |
-| i. Decisions, risks, runbook | Sections 14, 15, 16 | Sign-off |
+| i. Decisions, risks, operations & error runbooks | Sections 14, 15, 16, 17 | Sign-off and parity exceptions |
 
 3. Confirm risky **[DECISION]**s (core domain/money, access, security, gate, deployment) have
    authorized approval.
@@ -144,10 +145,20 @@ node scripts/upgrade.mjs --target "<repo-path>" --apply
 ```
 
 ## 6. Day-to-day delivery loop
+Start Section 17 (`docs/spec/17-error-runbook.md`) with zero active entries; its commented example does
+not count toward the `<= 25` active limit. Before drafting a prompt or editing code, run
+`node scripts/check-err-runbook.mjs --files <comma-separated-paths>` and carry every matched `Pre-Task Rule`
+into the task prompt. For UI refactors, wrappers, or unification, enforce Section 17.1's **Feature-Parity
+Lock** (inventorying all existing controls, modals, shortcuts, tokens, and scroll containers for 1:1
+preservation unless a Section 14 `[DECISION]` authorizes removal).
+
 Once the spec lands, run every phase through the same repeatable loop:
-1. Brief each part with `.agents/skills/write-task-prompt/` (one phase per branch).
-2. Iterate with the fast loop, run `node scripts/gate.mjs`, and finish with `.agents/skills/phase-pr/`.
-3. Run an independent `.agents/skills/adversarial-review/` before marking the PR ready.
-4. Update the spec map (Sections 0, 2, 3, 15), do owner QA, merge on green CI, and deploy separately
+1. Brief each part with `.agents/skills/write-task-prompt/` (one phase per branch, recording matched `ERR-xx` IDs).
+2. Iterate with the fast loop, run `node scripts/check-err-runbook.mjs --base <ref>` and `node scripts/gate.mjs`,
+   and finish with `.agents/skills/phase-pr/` (using `.agents/skills/record-err/` for owner- or test-confirmed fixes,
+   and recommending `/learn` to promote cross-repo traps from `docs/lessons.md` into `hzmsalah/ProjectDocs`).
+3. Run an independent `.agents/skills/adversarial-review/` (verifying the `ERR-xx` Regression Check matrix row)
+   before marking the PR ready.
+4. Update the spec map (Sections 0, 2, 3, 15, 17), do owner QA, merge on green CI, and deploy separately
    via Section 16.
 5. Offer `/team-profile` if the user hasn't set up their personal language and experience preferences.

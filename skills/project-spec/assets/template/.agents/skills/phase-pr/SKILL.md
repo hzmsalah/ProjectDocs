@@ -8,6 +8,9 @@ description: How to finish a phase or task. Run the verification gate in order, 
 The rules are in `SPEC.md` Section 11.1 (gate) and Section 11.3 (agent working rules). This skill is the routine.
 
 ## 1. Scope check
+- Read Sections 11.1, 11.2, 12 and 17. Run `node scripts/check-err-runbook.mjs` with `--base <ref>` for a branch.
+  Verify every matched Pre-Submit Check and Proof / Gate test and report any pending evidence. Use `record-err`
+  for confirmed bugfixes, proposing the exact entry if a spec edit needs authorization.
 - Re-read the phase in Section 11.2. List what the phase requires and tick off what you built.
 - Anything from Section 13 (roadmap) that slipped in must come out, except the current phase's own, already-specified work.
 - If you had to deviate from the spec, write down the exact section and the reason. It goes in the PR under "Spec questions".
@@ -16,6 +19,7 @@ The rules are in `SPEC.md` Section 11.1 (gate) and Section 11.3 (agent working r
 Use the exact commands in `AGENTS.md` and Section 11.1. `node scripts/gate.mjs` runs them all in order; it starts with:
 ```bash
 node scripts/verify-spec-refs.mjs        # spec index, references and links
+node scripts/check-err-runbook.mjs       # 0a-err. Error runbook & tripwires
 node scripts/check-line-length.mjs       # 120 characters
 node scripts/check-secrets.mjs           # no secrets, .env files, keys or databases
 node --test tests/tooling/*.test.mjs     # the gate's own scripts and tool settings

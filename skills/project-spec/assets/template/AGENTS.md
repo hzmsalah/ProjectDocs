@@ -8,6 +8,13 @@
 - `frontend/`: Next.js App Router, React, TypeScript and Tailwind, server-rendered for SEO -->
 
 ## How to work
+- Read [Section 17](docs/spec/17-error-runbook.md). Before a prompt or edit, run
+  `node scripts/check-err-runbook.mjs --files <paths>` with comma-separated paths. Follow the matched Pre-Task Rules.
+- For UI refactors, wrapping or unification, apply the **Feature-Parity Lock**. Inventory controls, modals,
+  shortcuts, tokens and scroll containers. Preserve 1:1 behavior and appearance unless a Section 14
+  `[DECISION]` explicitly authorizes removal.
+- Before submission run `node scripts/check-err-runbook.mjs`. Add `--base <ref>` for committed changes.
+  Verify matched Pre-Submit Checks and Proof / Gate tests. Use `record-err` for confirmed fixes.
 - Talk to the person in the language and at the depth their personal agent settings file asks for (a `team-profile` block, set up via `/team-profile`). Everything you write into the repository is in English: code, comments, commit messages and PR descriptions.
 - Do **one phase** from Section 11.2 per branch and pull request, in order. Large phases are split into parts; each part is one task on the phase's branch.
 - A phase starts only after its detailed spec has landed (Section 0). Build nothing from Section 13 before that.
@@ -51,6 +58,7 @@ How-to guides live in `.agents/skills/` (listed in Section 11.4). Use them; they
 `node scripts/gate.mjs` runs these in order and stops at the first failure; keep its list the same as this one.
 ```bash
 node scripts/verify-spec-refs.mjs             # spec index, section references and links
+node scripts/check-err-runbook.mjs            # 0a-err. Error runbook & tripwires
 node scripts/check-line-length.mjs            # 120 characters in tracked source files
 node scripts/check-secrets.mjs                # no secrets, .env files, keys or databases in the repo
 node --test tests/tooling/*.test.mjs          # the gate's own scripts and tool settings (D-24)

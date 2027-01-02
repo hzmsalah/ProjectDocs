@@ -10,6 +10,13 @@ Every task a coding agent gets should be briefed the same way, whether a person 
 Copy `assets/task-prompt.md`, fill every field, and delete the guidance comments. Save it under `docs/prompts/` (for example `docs/prompts/phase-9.md`, one heading per part). That folder is excluded from git locally, because prompts are working notes; anything that has to last goes into the specification.
 
 ## 1. Gather before writing
+
+Read Section 17 and run `node scripts/check-err-runbook.mjs --files <touched-paths>` before drafting.
+List the Section 17.2 glob matches and carry each Pre-Task Rule into the prompt. Recheck any scope change.
+For UI refactors, wrappers or unification, apply the Section 17.1 Feature-Parity Lock. Inventory all controls,
+modals, shortcuts, tokens and scroll containers and preserve 1:1 behavior and appearance unless a Section 14
+`[DECISION]` authorizes removal.
+
 | Field | Where to find it |
 |---|---|
 | Phase, part and model level | Section 11.2 (phase order and the model-level table) |
@@ -17,6 +24,7 @@ Copy `assets/task-prompt.md`, fill every field, and delete the guidance comments
 | Sections to read | The reading map in `SPEC.md`, narrowed to this task |
 | Skills to use | The reading map and Section 11.4 |
 | Files likely touched | The tree in Section 3 and the flow in Section 3.1 |
+| Applicable ERR-xx IDs | Section 17.2, filtered by the planned file paths |
 | What "done" means | The requirement's "Checked by" column, Section 8 or 10 test lists, and the phase's own Done-when line |
 | Known traps | Section 15 (risks), review findings, earlier phase notes in `docs/phase-N.md` |
 | Preconditions | Section 11.2 (for example, a phase that needs a third party's permission or saved test data) |

@@ -7,6 +7,13 @@ trap in a tool or a host. Review this file at the end of each phase or project t
 Add an entry when you notice one; don't wait for the end of a phase. Write it so a stranger to this project can use
 it: no client names, people, prices, hosts or data. Leave project-only lessons in the spec, not here.
 
+## Promote a confirmed lesson
+
+Use [record-err](../.agents/skills/record-err/SKILL.md) to capture owner- or test-confirmed fixes in
+[Section 17](spec/17-error-runbook.md). When the guard applies across projects, write a neutral note here
+and recommend Antigravity `/learn` for `hzmsalah/ProjectDocs` (`project-spec`). Include the failure mechanism,
+a reproducible check and where to add it. Exclude project data, hostnames and credentials.
+
 ## Format
 Newest first. One entry per lesson:
 
